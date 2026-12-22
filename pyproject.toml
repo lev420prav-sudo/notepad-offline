@@ -1,7 +1,7 @@
 [project]
 name = "notepad-offline"
 version = "0.1.0"
-description = "ќфлайн блокнот, финансы и долги"
+description = "Offline notes, finance and debts"
 requires-python = ">=3.10"
 dependencies = [
   "flet>=1.0.0"
@@ -9,4 +9,4 @@ dependencies = [
 
 [tool.flet]
 org = "ru.anton.notepad"
-product = "Ѕлокнот ќфлайн"
+product = "Notepad Offline"
