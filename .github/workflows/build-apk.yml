@@ -12,7 +12,21 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "flet>=1.0.0"
-      - run: yes | flet build apk
+      - run: |
+          python3 -c '
+          import subprocess, sys, time
+          p = subprocess.Popen(["flet", "build", "apk"], stdin=subprocess.PIPE, text=True)
+          try:
+              while p.poll() is None:
+                  try:
+                      p.stdin.write("y\n")
+                      p.stdin.flush()
+                  except Exception:
+                      break
+                  time.sleep(0.5)
+          finally:
+              sys.exit(p.returncode)
+          '
       - uses: actions/upload-artifact@v4
         with:
           name: notepad-apk
