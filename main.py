@@ -51,7 +51,15 @@ def main(page: ft.Page):
         return datetime.now().strftime("%Y-%m-%d %H:%M")
 
     def parse_num(raw: str):
-        cleaned = (raw or "").replace(" ", "").replace("\u00a0", "").replace(",", ".").strip()
+        cleaned = (
+            (raw or "")
+            .replace(" ", "")
+            .replace("\u00a0", "")
+            .replace("−", "-")
+            .replace("–", "-")
+            .replace(",", ".")
+            .strip()
+        )
         if not cleaned:
             return None
         try:
@@ -105,18 +113,19 @@ def main(page: ft.Page):
             title = (t_field.value or "").strip()
             body = (b_field.value or "").strip()
             if title or body:
+                stamp = now_str()
                 if note is not None:
-                    note["title"] = title or "Без названия"
+                    note["title"] = title or stamp
                     note["body"] = body
-                    note["updated"] = now_str()
+                    note["updated"] = stamp
                 else:
                     data["notes"].insert(
                         0,
                         {
                             "id": int(datetime.now().timestamp() * 1000),
-                            "title": title or "Без названия",
+                            "title": title or stamp,
                             "body": body,
-                            "updated": now_str(),
+                            "updated": stamp,
                         },
                     )
                 save_data()
@@ -195,13 +204,14 @@ def main(page: ft.Page):
         body = (note_body.value or "").strip()
         if not title and not body:
             return
+        stamp = now_str()
         data["notes"].insert(
             0,
             {
                 "id": int(datetime.now().timestamp() * 1000),
-                "title": title or "Без названия",
+                "title": title or stamp,
                 "body": body,
-                "updated": now_str(),
+                "updated": stamp,
             },
         )
         note_title.value = ""
@@ -232,7 +242,6 @@ def main(page: ft.Page):
     )
 
     # --- ФИНАНСЫ ---
-    fin_sign = {"value": -1}  # -1 расход, +1 доход
     fin_amount = ft.TextField(
         hint_text="Сумма",
         keyboard_type=ft.KeyboardType.NUMBER,
@@ -242,37 +251,6 @@ def main(page: ft.Page):
     fin_desc = ft.TextField(hint_text="Описание", expand=True, dense=True)
     fin_list = ft.Column(spacing=8, scroll=ft.ScrollMode.AUTO, expand=True)
     fin_total_text = ft.Text("Итого: 0", weight=ft.FontWeight.BOLD, size=16)
-
-    btn_minus = ft.Button("-", width=44)
-    btn_plus = ft.Button("+", width=44)
-
-    def sync_sign_buttons():
-        if fin_sign["value"] < 0:
-            btn_minus.style = ft.ButtonStyle(
-                bgcolor=ft.Colors.RED_900,
-                color=ft.Colors.WHITE,
-            )
-            btn_plus.style = ft.ButtonStyle(
-                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            )
-        else:
-            btn_plus.style = ft.ButtonStyle(
-                bgcolor=ft.Colors.GREEN_900,
-                color=ft.Colors.WHITE,
-            )
-            btn_minus.style = ft.ButtonStyle(
-                bgcolor=ft.Colors.SURFACE_CONTAINER_HIGH,
-                color=ft.Colors.ON_SURFACE_VARIANT,
-            )
-
-    def set_sign(val: int):
-        fin_sign["value"] = val
-        sync_sign_buttons()
-        page.update()
-
-    btn_minus.on_click = lambda _: set_sign(-1)
-    btn_plus.on_click = lambda _: set_sign(1)
 
     def delete_finance(fid):
         data["finance"] = [x for x in data["finance"] if x.get("id") != fid]
@@ -329,19 +307,15 @@ def main(page: ft.Page):
         page.update()
 
     def add_finance(_):
-        parsed = parse_num(fin_amount.value or "")
-        if parsed is None:
+        amt = parse_num(fin_amount.value or "")
+        if amt is None or amt == 0:
             return
-        val = abs(parsed)
-        if val == 0:
-            return
-        signed_val = val * fin_sign["value"]
-        desc = (fin_desc.value or "").strip() or ("Доход" if signed_val > 0 else "Расход")
+        desc = (fin_desc.value or "").strip() or ("Доход" if amt > 0 else "Расход")
         data["finance"].insert(
             0,
             {
                 "id": int(datetime.now().timestamp() * 1000),
-                "amount": signed_val,
+                "amount": amt,
                 "desc": desc,
                 "date": now_str(),
             },
@@ -359,13 +333,11 @@ def main(page: ft.Page):
                 [
                     ft.Row(
                         [
-                            btn_minus,
-                            btn_plus,
                             fin_amount,
                             fin_desc,
                             ft.FilledButton("+", on_click=add_finance),
                         ],
-                        spacing=6,
+                        spacing=8,
                     ),
                     fin_list,
                     ft.Container(
@@ -522,7 +494,6 @@ def main(page: ft.Page):
         ],
     )
 
-    sync_sign_buttons()
     page.add(body_container)
     render_notes()
     render_finance()
